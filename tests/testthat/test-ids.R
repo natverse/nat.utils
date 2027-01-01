@@ -25,7 +25,8 @@ test_that("id2int64 is exact", {
   expect_identical(as.character(id2int64(c(1e5, 2^53-1))),
                    c("100000", "9007199254740991"))
   expect_identical(as.character(id2int64(5L)), "5")
-  expect_identical(as.character(id2int64(" 123 ")), "123")
+  expect_silent(ids <- id2int64(c(" 123 ", "456\n", "\t-7")))
+  expect_identical(as.character(ids), c("123", "456", "-7"))
   i64 <- bit64::as.integer64(c(bigid, NA))
   expect_identical(id2int64(i64), i64)
 })

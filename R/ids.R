@@ -68,13 +68,16 @@ id2int64 <- function(x) {
 
   if(is.character(x)) {
     missing_ids=is.na(x) | !nzchar(x)
-    x[!grepl("^\\s*[+-]?[0-9]+\\s*$", x, perl=TRUE)]=NA
+    # bit64 < 4.8.0 does not accept spaces after a number
+    spaced=grep("\\s", x, perl=TRUE)
+    x[spaced]=gsub("^\\s+|\\s+$", "", x[spaced], perl=TRUE)
+    x[!grepl("^[+-]?[0-9]+$", x, perl=TRUE)]=NA
     ids=suppressWarnings(as.integer64(x))
     # bit64 < 4.8.0 turns text that is too large into the largest integer64, so
     # check that any id with that value was really written as that number
     maxint64="9223372036854775807"
     atmax=which(ids==as.integer64(maxint64))
-    written=sub("^\\s*[+]?0*([0-9]+)\\s*$", "\\1", x[atmax], perl=TRUE)
+    written=sub("^[+]?0*", "", x[atmax], perl=TRUE)
     ids[atmax[written!=maxint64]]=bit64::NA_integer64_
   } else if(is.numeric(x)) {
     missing_ids=is.na(x)
