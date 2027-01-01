@@ -30,6 +30,9 @@
 #'
 #'   }
 #'
+#'   If the package is installed but cannot be loaded, for example because one of
+#'   its own dependencies is missing, the message says so and gives the reason.
+#'
 #'   When the \pkg{cli} package is available (almost always the case) the install
 #'   command is shown as a clickable hyperlink in the RStudio console and other
 #'   supporting terminals; otherwise a plain-text message is used.
@@ -65,14 +68,25 @@
 #' }
 #' }
 check_package_available <- function(package, repo = NULL, error = TRUE) {
-  if (requireNamespace(package, quietly = TRUE))
+  # the same test as requireNamespace(), but keeping the reason for any failure
+  reason <- tryCatch({
+    loadNamespace(package)
+    NULL
+  }, error = conditionMessage)
+  if (is.null(reason))
     return(invisible(TRUE))
   if (!isTRUE(error))
     return(invisible(FALSE))
 
   ic <- install_command(package, repo)
+  # an installed package can fail to load, e.g. if a dependency is missing
+  installed <- package_available(package)
   if (requireNamespace("cli", quietly = TRUE)) {
-    msg <- c(
+    msg <- if (installed) c(
+      "The {.pkg {package}} package is installed but could not be loaded.",
+      x = "{reason}",
+      i = "You may need to reinstall it with {.run {ic$cmd}}"
+    ) else c(
       "The {.pkg {package}} package is required but not installed.",
       i = "Install it with {.run {ic$cmd}}"
     )
@@ -81,6 +95,10 @@ check_package_available <- function(package, repo = NULL, error = TRUE) {
     cli::cli_abort(msg, call = NULL)
   } else {
     note <- if (!is.null(ic$note)) paste0("\n  Note: ", ic$note) else ""
+    if (installed)
+      stop("The '", package, "' package is installed but could not be loaded.\n",
+           "  Reason: ", reason, "\n",
+           "  You may need to reinstall it with:  ", ic$cmd, note, call. = FALSE)
     stop("The '", package, "' package is required but not installed.\n",
          "  Install it with:  ", ic$cmd, note, call. = FALSE)
   }
