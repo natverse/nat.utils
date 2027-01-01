@@ -68,6 +68,8 @@
 #' }
 #' }
 check_package_available <- function(package, repo = NULL, error = TRUE) {
+  checkmate::assert_string(package, min.chars = 1)
+
   # the same test as requireNamespace(), but keeping the reason for any failure
   reason <- tryCatch({
     loadNamespace(package)

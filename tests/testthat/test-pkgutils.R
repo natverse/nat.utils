@@ -9,6 +9,11 @@ test_that("check_package_available errors for missing packages", {
   expect_false(check_package_available("nosuchpkg12345", error = FALSE))
 })
 
+test_that("check_package_available needs one package name", {
+  for(x in list(c("utils", "nosuchpkg12345"), character(), "", NA, NULL))
+    expect_error(check_package_available(x), "Assertion on 'package' failed")
+})
+
 test_that("check_package_available explains why an installed package won't load", {
   # an installed package whose only dependency is missing
   lib <- tempfile("lib")
