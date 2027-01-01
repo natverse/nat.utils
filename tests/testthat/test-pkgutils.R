@@ -9,6 +9,12 @@ test_that("check_package_available errors for missing packages", {
   expect_false(check_package_available("nosuchpkg12345", error = FALSE))
 })
 
+test_that("check_package_available gives install advice without cli or rlang", {
+  local_mocked_bindings(can_use_cli = function() FALSE)
+  expect_error(check_package_available("nosuchpkg12345", repo = "org/nosuchpkg12345"),
+               "required but not installed.*Install it with.*org/nosuchpkg12345")
+})
+
 test_that("check_package_available needs one package name", {
   for(x in list(c("utils", "nosuchpkg12345"), character(), "", NA, NULL))
     expect_error(check_package_available(x), "Assertion on 'package' failed")
@@ -41,6 +47,11 @@ test_that("check_package_available explains why an installed package won't load"
   expect_match(msg, "nosuchpkg12345")
   expect_no_match(msg, "not installed")
   expect_false(check_package_available("brokenpkg12345", error = FALSE))
+
+  local_mocked_bindings(can_use_cli = function() FALSE)
+  msg <- conditionMessage(expect_error(check_package_available("brokenpkg12345")))
+  expect_match(msg, "installed but could not be loaded")
+  expect_match(msg, "nosuchpkg12345")
 })
 
 # helpers to force a particular set of install tools to be "available"

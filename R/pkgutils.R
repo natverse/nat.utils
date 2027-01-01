@@ -86,7 +86,7 @@ check_package_available <- function(package, repo = NULL, error = TRUE) {
   ic <- install_command(package, repo)
   # an installed package can fail to load, e.g. if a dependency is missing
   installed <- package_available(package)
-  if (requireNamespace("cli", quietly = TRUE)) {
+  if (can_use_cli()) {
     msg <- if (installed) c(
       "The {.pkg {package}} package is installed but could not be loaded.",
       x = "{reason}",
@@ -187,4 +187,13 @@ parse_repo <- function(repo) {
          "\"Bioconductor\", a GitHub \"org/repo\" or an r-universe URL.",
          call. = FALSE)
   list(type = "github", repo = spec)
+}
+
+#' Can we use cli to raise an error?
+#'
+#' \code{cli::cli_abort} needs rlang, which cli only suggests.
+#' @noRd
+can_use_cli <- function() {
+  requireNamespace("cli", quietly = TRUE) &&
+    requireNamespace("rlang", quietly = TRUE)
 }
