@@ -7,6 +7,8 @@ export(common_path)
 export(file.swap)
 export(find_extdata)
 export(gzip.crc)
+export(id2char)
+export(id2int64)
 export(is.gzip)
 export(make_chunks)
 export(makelock)
@@ -18,6 +20,10 @@ export(split_path)
 export(touch)
 export(zipinfo)
 export(zipok)
+importFrom(bit64,
+  as.integer64,
+  is.integer64
+)
 importFrom(tools,
   file_ext,
   file_path_sans_ext
