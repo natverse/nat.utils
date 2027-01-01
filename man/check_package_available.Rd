@@ -54,6 +54,9 @@ The install command is chosen to match the package's source (given
 
   }
 
+  If the package is installed but cannot be loaded, for example because one of
+  its own dependencies is missing, the message says so and gives the reason.
+
   When the \pkg{cli} package is available (almost always the case) the install
   command is shown as a clickable hyperlink in the RStudio console and other
   supporting terminals; otherwise a plain-text message is used.

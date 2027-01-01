@@ -4,8 +4,8 @@
   to `bit64::integer64` without losing digits or using scientific notation. They
   are intended to replace the separate copies in several natverse packages.
 * new function `check_package_available()` checks for a suggested package and, if
-  it is missing, stops with an install command suited to where the package comes
-  from.
+  it is missing or cannot be loaded, stops with an install command suited to
+  where the package comes from.
 * now imports bit64
 * Replace deprecated special argument names in `structure()` calls for R-devel.
 * Fix Rtools URL in README.

@@ -4,8 +4,38 @@ test_that("check_package_available returns TRUE for installed packages", {
 })
 
 test_that("check_package_available errors for missing packages", {
-  expect_error(check_package_available("nosuchpkg12345"))
+  expect_error(check_package_available("nosuchpkg12345"),
+               "required but not installed")
   expect_false(check_package_available("nosuchpkg12345", error = FALSE))
+})
+
+test_that("check_package_available explains why an installed package won't load", {
+  # an installed package whose only dependency is missing
+  lib <- tempfile("lib")
+  src <- file.path(tempfile("src"), "brokenpkg12345")
+  dir.create(lib)
+  dir.create(src, recursive = TRUE)
+  on.exit(unlink(c(lib, dirname(src)), recursive = TRUE))
+  desc <- c("Package: brokenpkg12345", "Version: 1.0", "Title: Test",
+            "Description: Test.", "License: GPL-3", "Author: A",
+            "Maintainer: A <a@example.com>")
+  writeLines(desc, file.path(src, "DESCRIPTION"))
+  writeLines("", file.path(src, "NAMESPACE"))
+  dir.create(file.path(src, "R"))
+  writeLines(".onLoad <- function(...) loadNamespace('nosuchpkg12345')",
+             file.path(src, "R", "onload.R"))
+  utils::install.packages(src, lib = lib, repos = NULL, type = "source",
+                          quiet = TRUE, INSTALL_opts = "--no-test-load")
+  oldpaths <- .libPaths()
+  .libPaths(c(lib, oldpaths))
+  on.exit(.libPaths(oldpaths), add = TRUE)
+  skip_if_not(package_available("brokenpkg12345"))
+
+  msg <- conditionMessage(expect_error(check_package_available("brokenpkg12345")))
+  expect_match(msg, "installed but could not be loaded")
+  expect_match(msg, "nosuchpkg12345")
+  expect_no_match(msg, "not installed")
+  expect_false(check_package_available("brokenpkg12345", error = FALSE))
 })
 
 # helpers to force a particular set of install tools to be "available"
