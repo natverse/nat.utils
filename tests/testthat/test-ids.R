@@ -25,7 +25,8 @@ test_that("id2int64 is exact", {
   expect_identical(as.character(id2int64(c(1e5, 2^53-1))),
                    c("100000", "9007199254740991"))
   expect_identical(as.character(id2int64(5L)), "5")
-  expect_identical(as.character(id2int64(" 123 ")), "123")
+  expect_silent(ids <- id2int64(c(" 123 ", "456\n", "\t-7")))
+  expect_identical(as.character(ids), c("123", "456", "-7"))
   i64 <- bit64::as.integer64(c(bigid, NA))
   expect_identical(id2int64(i64), i64)
 })
@@ -68,6 +69,31 @@ test_that("ids that cannot be converted exactly become NA with a warning", {
     expect_warning(ids <- id2int64(c("1", NA, bad)), "1 of 3 ids")
     expect_identical(as.character(ids), c("1", NA, NA))
   }
+})
+
+test_that("ids that are too large are NA whatever the version of bit64", {
+  # bit64 < 4.8.0 turns these into the largest integer64
+  toobig <- c("9223372036854775808", "92233720368547758070",
+              "19223372036854775807", "+9223372036854775808",
+              " 99999999999999999999 ")
+  expect_warning(ids <- id2int64(toobig), "5 of 5 ids")
+  expect_true(all(is.na(ids)))
+  # other ways to write the largest integer64
+  ok <- c(maxint64, paste0("+", maxint64), paste0("00", maxint64),
+          paste0(" ", maxint64))
+  expect_silent(ids <- id2int64(ok))
+  expect_identical(as.character(ids), rep(maxint64, 4))
+
+  # as above, but with the old behaviour of bit64
+  local_mocked_bindings(as.integer64 = function(x, ...) {
+    if(is.character(x))
+      x[grepl("[1-9][0-9]{19}|922337203685477580[89]", x)] <- maxint64
+    bit64::as.integer64(x, ...)
+  })
+  expect_warning(ids <- id2int64(toobig), "5 of 5 ids")
+  expect_true(all(is.na(ids)))
+  expect_silent(ids <- id2int64(ok))
+  expect_identical(as.character(ids), rep(maxint64, 4))
 })
 
 test_that("other classes are an error", {

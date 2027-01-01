@@ -10,8 +10,9 @@ check_package_available(package, repo = NULL, error = TRUE)
 \item{package}{Name of the package to check (a single string).}
 
 \item{repo}{Optional install source: \code{NULL} (CRAN, the default), a
-GitHub \code{"org/repo"} string, \code{"Bioconductor"}, or an r-universe URL
-(e.g. \code{"https://natverse.r-universe.dev"}). See \bold{Details}.}
+GitHub \code{"org/repo"} string or URL, \code{"Bioconductor"}, or an
+r-universe URL (e.g. \code{"https://natverse.r-universe.dev"}). Anything else
+is an error. See \bold{Details}.}
 
 \item{error}{Whether to raise an error when the package is missing (default
 \code{TRUE}). When \code{FALSE} the function returns \code{FALSE} invisibly

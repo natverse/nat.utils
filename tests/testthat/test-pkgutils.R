@@ -9,6 +9,17 @@ test_that("check_package_available errors for missing packages", {
   expect_false(check_package_available("nosuchpkg12345", error = FALSE))
 })
 
+test_that("check_package_available gives install advice without cli or rlang", {
+  local_mocked_bindings(can_use_cli = function() FALSE)
+  expect_error(check_package_available("nosuchpkg12345", repo = "org/nosuchpkg12345"),
+               "required but not installed.*Install it with.*org/nosuchpkg12345")
+})
+
+test_that("check_package_available needs one package name", {
+  for(x in list(c("utils", "nosuchpkg12345"), character(), "", NA, NULL))
+    expect_error(check_package_available(x), "Assertion on 'package' failed")
+})
+
 test_that("check_package_available explains why an installed package won't load", {
   # an installed package whose only dependency is missing
   lib <- tempfile("lib")
@@ -36,6 +47,11 @@ test_that("check_package_available explains why an installed package won't load"
   expect_match(msg, "nosuchpkg12345")
   expect_no_match(msg, "not installed")
   expect_false(check_package_available("brokenpkg12345", error = FALSE))
+
+  local_mocked_bindings(can_use_cli = function() FALSE)
+  msg <- conditionMessage(expect_error(check_package_available("brokenpkg12345")))
+  expect_match(msg, "installed but could not be loaded")
+  expect_match(msg, "nosuchpkg12345")
 })
 
 # helpers to force a particular set of install tools to be "available"
@@ -92,4 +108,28 @@ test_that("CRAN uses pak when available, else install.packages", {
                "pak::pkg_install(\"arrow\")", fixed = TRUE)
   expect_match(install_command("arrow", available = none)$cmd,
                "install.packages(\"arrow\")", fixed = TRUE)
+})
+
+test_that("GitHub URLs are treated like org/repo", {
+  for(x in c("https://github.com/natverse/nat", "http://www.github.com/natverse/nat/",
+             "https://github.com/natverse/nat.git"))
+    expect_identical(install_command("nat", x, none)$cmd,
+                     'remotes::install_github("natverse/nat")')
+  # other ways to specify a repository are passed on as they are
+  for(x in c("natverse/nat@v1.0", "org/repo/subdir", "natverse/nat#12"))
+    expect_match(install_command("nat", x, none)$cmd, x, fixed = TRUE)
+})
+
+test_that("a repo that is not understood is an error", {
+  for(x in c("Bio", "", "github", "natverse/", "/nat", "https://github.com/natverse",
+             "https://github.com/natverse/nat/tree/master")) {
+    expect_error(install_command("nat", x), "don't understand repo")
+    # even if the package is installed
+    expect_error(check_package_available("utils", repo = x), "don't understand repo")
+  }
+  expect_error(check_package_available("utils", repo = c("a/b", "c/d")),
+               "Assertion on 'repo' failed")
+  expect_error(check_package_available("utils", repo = NA_character_),
+               "Assertion on 'repo' failed")
+  expect_true(check_package_available("utils", repo = "bioc"))
 })
