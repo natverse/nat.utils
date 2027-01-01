@@ -106,7 +106,9 @@ instead, so it can be used as a plain availability test.</p></dd>
 <li><p><strong>r-universe</strong> (<code>repo</code> is a universe URL such as
   <code>"https://natverse.r-universe.dev"</code>):
   <code><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">utils::install.packages</a></code> pointed at that repository.</p></li>
-</ul><p>When the <span class="pkg">cli</span> package is available (almost always the case) the install
+</ul><p>If the package is installed but cannot be loaded, for example because one of
+  its own dependencies is missing, the message says so and gives the reason.</p>
+<p>When the <span class="pkg">cli</span> package is available (almost always the case) the install
   command is shown as a clickable hyperlink in the RStudio console and other
   supporting terminals; otherwise a plain-text message is used.</p>
     </div>
