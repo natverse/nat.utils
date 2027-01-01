@@ -7,6 +7,9 @@
 
 # nat.utils 0.6.2
 
+* new function `check_package_available()` checks for a suggested package and, if
+  it is missing, stops with an install command suited to where the package comes
+  from.
 * Replace deprecated special argument names in `structure()` calls for R-devel.
 * Fix Rtools URL in README.
 
