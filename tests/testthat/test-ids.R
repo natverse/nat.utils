@@ -70,6 +70,31 @@ test_that("ids that cannot be converted exactly become NA with a warning", {
   }
 })
 
+test_that("ids that are too large are NA whatever the version of bit64", {
+  # bit64 < 4.8.0 turns these into the largest integer64
+  toobig <- c("9223372036854775808", "92233720368547758070",
+              "19223372036854775807", "+9223372036854775808",
+              " 99999999999999999999 ")
+  expect_warning(ids <- id2int64(toobig), "5 of 5 ids")
+  expect_true(all(is.na(ids)))
+  # other ways to write the largest integer64
+  ok <- c(maxint64, paste0("+", maxint64), paste0("00", maxint64),
+          paste0(" ", maxint64))
+  expect_silent(ids <- id2int64(ok))
+  expect_identical(as.character(ids), rep(maxint64, 4))
+
+  # as above, but with the old behaviour of bit64
+  local_mocked_bindings(as.integer64 = function(x, ...) {
+    if(is.character(x))
+      x[grepl("[1-9][0-9]{19}|922337203685477580[89]", x)] <- maxint64
+    bit64::as.integer64(x, ...)
+  })
+  expect_warning(ids <- id2int64(toobig), "5 of 5 ids")
+  expect_true(all(is.na(ids)))
+  expect_silent(ids <- id2int64(ok))
+  expect_identical(as.character(ids), rep(maxint64, 4))
+})
+
 test_that("other classes are an error", {
   for(x in list(TRUE, list("123"), data.frame(id="123"), Sys.Date())) {
     expect_error(id2int64(x), "ids of class")

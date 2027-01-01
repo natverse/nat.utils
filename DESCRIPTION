@@ -22,7 +22,7 @@ Imports:
     bit64,
     checkmate
 Suggests:
-    testthat (>= 0.9),
+    testthat (>= 3.2.0),
     roxygen2,
     covr,
     cli
