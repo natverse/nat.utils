@@ -1,3 +1,10 @@
+# nat.utils 0.6.1.9000 (development version)
+
+* new functions `id2char()` and `id2int64()` convert ids of any kind to text or
+  to `bit64::integer64` without losing digits or using scientific notation. They
+  are intended to replace the separate copies in several natverse packages.
+* now imports bit64
+
 # nat.utils 0.6.1
 
 * remove defunct file.hardlink()
