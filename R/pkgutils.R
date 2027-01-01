@@ -39,8 +39,9 @@
 #'
 #' @param package Name of the package to check (a single string).
 #' @param repo Optional install source: \code{NULL} (CRAN, the default), a
-#'   GitHub \code{"org/repo"} string, \code{"Bioconductor"}, or an r-universe URL
-#'   (e.g. \code{"https://natverse.r-universe.dev"}). See \bold{Details}.
+#'   GitHub \code{"org/repo"} string or URL, \code{"Bioconductor"}, or an
+#'   r-universe URL (e.g. \code{"https://natverse.r-universe.dev"}). Anything else
+#'   is an error. See \bold{Details}.
 #' @param error Whether to raise an error when the package is missing (default
 #'   \code{TRUE}). When \code{FALSE} the function returns \code{FALSE} invisibly
 #'   instead, so it can be used as a plain availability test.
@@ -69,6 +70,8 @@
 #' }
 check_package_available <- function(package, repo = NULL, error = TRUE) {
   checkmate::assert_string(package, min.chars = 1)
+  # so that a mistake in repo shows up even when the package is installed
+  parse_repo(repo)
 
   # the same test as requireNamespace(), but keeping the reason for any failure
   reason <- tryCatch({
@@ -124,15 +127,12 @@ package_available <- function(pkg) {
 }
 
 install_command <- function(package, repo = NULL, available = package_available) {
-  source <- if (is.null(repo) || identical(toupper(repo), "CRAN")) "cran"
-    else if (grepl("^https?://", repo))                    "universe"
-    else if (grepl("/", repo, fixed = TRUE))               "github"
-    else if (tolower(repo) %in% c("bioc", "bioconductor")) "bioc"
-    else "cran"
+  src <- parse_repo(repo)
+  repo <- src$repo
 
   has <- available
 
-  switch(source,
+  switch(src$type,
     github = list(cmd = if (has("natmanager"))
         sprintf('natmanager::install(pkgs = "%s")', repo)
       else if (has("pak"))
@@ -158,4 +158,33 @@ install_command <- function(package, repo = NULL, available = package_available)
       else
         sprintf('install.packages("%s")', package))
   )
+}
+
+#' Work out what kind of source `repo` is
+#'
+#' @param repo As for \code{check_package_available}
+#' @return A list with \code{type} (one of cran, github, bioc or universe) and
+#'   \code{repo}, in which a GitHub URL has been shortened to \code{org/repo}.
+#' @noRd
+parse_repo <- function(repo) {
+  checkmate::assert_string(repo, null.ok = TRUE)
+  if (is.null(repo) || identical(tolower(repo), "cran"))
+    return(list(type = "cran", repo = repo))
+  if (tolower(repo) %in% c("bioc", "bioconductor"))
+    return(list(type = "bioc", repo = repo))
+
+  github_url <- "^https?://(www[.])?github[.]com/"
+  if (grepl("^https?://", repo) && !grepl(github_url, repo, ignore.case = TRUE))
+    return(list(type = "universe", repo = repo))
+  spec <- sub(github_url, "", repo, ignore.case = TRUE)
+  # a URL can also have a trailing / or .git, or point inside the repository
+  if (!identical(spec, repo)) {
+    spec <- sub("([.]git)?/?$", "", spec)
+    ok <- grepl("^[^/]+/[^/]+$", spec)
+  } else ok <- grepl("^[^/]+/[^/]+", spec)
+  if (!ok)
+    stop("I don't understand repo = \"", repo, "\". Use \"CRAN\", ",
+         "\"Bioconductor\", a GitHub \"org/repo\" or an r-universe URL.",
+         call. = FALSE)
+  list(type = "github", repo = spec)
 }

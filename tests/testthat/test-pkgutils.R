@@ -98,3 +98,27 @@ test_that("CRAN uses pak when available, else install.packages", {
   expect_match(install_command("arrow", available = none)$cmd,
                "install.packages(\"arrow\")", fixed = TRUE)
 })
+
+test_that("GitHub URLs are treated like org/repo", {
+  for(x in c("https://github.com/natverse/nat", "http://www.github.com/natverse/nat/",
+             "https://github.com/natverse/nat.git"))
+    expect_identical(install_command("nat", x, none)$cmd,
+                     'remotes::install_github("natverse/nat")')
+  # other ways to specify a repository are passed on as they are
+  for(x in c("natverse/nat@v1.0", "org/repo/subdir", "natverse/nat#12"))
+    expect_match(install_command("nat", x, none)$cmd, x, fixed = TRUE)
+})
+
+test_that("a repo that is not understood is an error", {
+  for(x in c("Bio", "", "github", "natverse/", "/nat", "https://github.com/natverse",
+             "https://github.com/natverse/nat/tree/master")) {
+    expect_error(install_command("nat", x), "don't understand repo")
+    # even if the package is installed
+    expect_error(check_package_available("utils", repo = x), "don't understand repo")
+  }
+  expect_error(check_package_available("utils", repo = c("a/b", "c/d")),
+               "Assertion on 'repo' failed")
+  expect_error(check_package_available("utils", repo = NA_character_),
+               "Assertion on 'repo' failed")
+  expect_true(check_package_available("utils", repo = "bioc"))
+})
