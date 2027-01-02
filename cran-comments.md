@@ -1,15 +1,17 @@
-# nat.utils 0.6.2
+# nat.utils 0.7.0
 
-This minor release addresses R-devel/CRAN notes:
+This release addresses the NOTE in the current CRAN R-devel checks and adds
+some new functions:
 
 * replaces deprecated special argument names in `structure()` calls
 * fixes the Rtools URL in README
+* adds `id2char()` and `id2int64()` for converting large integer identifiers.
+  These require a new import, bit64.
+* adds `check_package_available()` to check for suggested packages
 
 ## Test environments
-* local macOS install, R-4.6.1
-* winbuilder (devel)
+* local macOS install, R 4.6.1
+* GitHub Actions: macOS, Windows and Ubuntu, R release
 
 ## R CMD check results
-0 errors | 0 warnings | 0 notes
-
-https://win-builder.r-project.org/i5zkJE7Urfoh
+There were no ERRORs or WARNINGs on any platform.
