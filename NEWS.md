@@ -1,4 +1,4 @@
-# nat.utils (development version)
+# nat.utils 0.7.0
 
 * new functions `id2char()` and `id2int64()` convert ids of any kind to text or
   to `bit64::integer64` without losing digits or using scientific notation. They
